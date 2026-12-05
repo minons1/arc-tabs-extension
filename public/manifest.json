@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Arc Tabs",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Manage inactive tabs with smart tracking, domain protection, and auto-close — for Chromium browsers",
   "permissions": [
     "tabs",
     "storage",
-    "alarms"
+    "alarms",
+    "idle",
+    "favicon"
   ],
   "background": {
     "service_worker": "background.js",

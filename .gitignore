@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.log
 *.zip
+.DS_Store
+__pycache__/
