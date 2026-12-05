@@ -35,7 +35,7 @@ for (const [name, value] of Object.entries({ CWS_ACCESS_TOKEN, CWS_PUBLISHER_ID,
 
 const item = `publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}`
 
-const request = async (method, url, body) => {
+const request = async (method, url, body, label) => {
   const res = await fetch(url, {
     method,
     headers: {
@@ -51,11 +51,16 @@ const request = async (method, url, body) => {
   } catch {
     data = { raw: text }
   }
-  if (!res.ok) fail(`${method} ${url} → HTTP ${res.status}\n${JSON.stringify(data, null, 2)}`)
+  if (!res.ok) {
+    // Report Google's reason without echoing IDs from the URL or error metadata
+    const error = data.error ?? {}
+    const reasons = (error.details ?? []).map((d) => d.reason).filter(Boolean)
+    fail(`${label} failed: HTTP ${res.status} ${error.status ?? ''}\n${error.message ?? data.raw ?? ''}${reasons.length ? `\nReason: ${reasons.join(', ')}` : ''}`)
+  }
   return data
 }
 
-const fetchStatus = () => request('GET', `${API}/v2/${item}:fetchStatus`)
+const fetchStatus = () => request('GET', `${API}/v2/${item}:fetchStatus`, undefined, 'Reading store status')
 
 // Compares x.y.z(.w) version strings: returns >0 if a > b
 const compareVersions = (a, b) => {
@@ -79,7 +84,9 @@ const describe = (revision) => {
 const commands = {
   status: async () => {
     const status = await fetchStatus()
-    console.log(JSON.stringify(status, null, 2))
+    console.log(`Published: ${describe(status.publishedItemRevisionStatus)}`)
+    console.log(`Submitted: ${describe(status.submittedItemRevisionStatus)}`)
+    console.log(`Last upload: ${status.lastAsyncUploadState ?? 'none'}`)
   },
 
   preflight: async (version) => {
@@ -115,7 +122,7 @@ const commands = {
     const zip = new Uint8Array(readFileSync(zipPath))
     console.log(`Uploading ${zipPath} (${(zip.length / 1024).toFixed(1)} KiB)…`)
 
-    const result = await request('POST', `${API}/upload/v2/${item}:upload`, zip)
+    const result = await request('POST', `${API}/upload/v2/${item}:upload`, zip, 'Upload')
     let state = result.uploadState
     console.log(`Upload state: ${state}`)
 
@@ -127,15 +134,13 @@ const commands = {
       console.log(`Upload state: ${state}`)
     }
 
-    if (state !== 'SUCCEEDED') fail(`Upload did not succeed (state: ${state}).\n${JSON.stringify(result, null, 2)}`)
+    if (state !== 'SUCCEEDED') fail(`Upload did not succeed (state: ${state}).`)
     console.log('✓ upload processed')
     summary('**Upload:** succeeded')
   },
 
   publish: async () => {
-    const result = await request('POST', `${API}/v2/${item}:publish`, { publishType: 'DEFAULT_PUBLISH' })
-    console.log(JSON.stringify(result, null, 2))
-
+    const result = await request('POST', `${API}/v2/${item}:publish`, { publishType: 'DEFAULT_PUBLISH' }, 'Submit for review')
     for (const warning of result.warningInfo?.warnings ?? []) {
       console.log(`::warning title=Chrome Web Store::${warning.reason}: ${warning.description}`)
     }
