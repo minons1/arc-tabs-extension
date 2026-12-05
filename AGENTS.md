@@ -44,6 +44,16 @@ public/
 ├── manifest.json          # Manifest V3 — version is synced from package.json by bump script
 └── icons/                 # 16/48/128px PNG icons
 
+scripts/
+├── bump.mjs               # Version bump (package.json + manifest.json)
+├── check-version.mjs      # Checks package.json, manifest.json (and a tag) agree
+├── changelog.mjs          # Prints one version's CHANGELOG.md section (release notes)
+└── cws.mjs                # Chrome Web Store API v2 client: status, preflight, upload, publish
+
+.github/workflows/
+├── ci.yml                 # PRs + main: install, version check, typecheck, build
+└── release.yml            # v* tags: build → Chrome Web Store (after approval) → GitHub Release
+
 dist/                      # Build output — load this folder as unpacked extension
 ```
 
@@ -112,7 +122,24 @@ All messages go through `chrome.runtime.sendMessage`. The background handler ret
 
 ### Version bumps
 - Run `pnpm bump p|mi|ma` — this updates both `package.json` and `public/manifest.json`
-- Always add a `CHANGELOG.md` entry with the new version before or after bumping
+- Always add a `CHANGELOG.md` entry with the new version before or after bumping — the release workflow fails without one
+
+### Releasing
+`main` is protected: every change goes through a PR, and the `build` CI check must pass.
+
+1. In a PR: `pnpm bump p|mi|ma` and add the `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md`. Merge it.
+2. Tag the merged commit on `main` and push the tag:
+   ```bash
+   git switch main && git pull
+   git tag v0.2.4 && git push origin v0.2.4
+   ```
+3. `release.yml` checks the tag matches the version, builds and zips `dist/`, then waits for approval in the `chrome-web-store` environment (Actions tab → the run → Review deployments).
+4. After approval it authenticates to Google without keys (Workload Identity Federation), checks the store can take the version, uploads, and submits for review. It goes live automatically once Google approves it.
+5. Finally it creates a GitHub Release with the zip and the CHANGELOG section as notes.
+
+The store listing (screenshots, promo video, description, privacy tab) is not part of the package and is still edited in the Chrome Web Store Developer Dashboard.
+
+Configuration lives in the `chrome-web-store` environment's variables (`GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`). There are no secrets.
 
 ### Before submitting
 - Run `pnpm typecheck` and `pnpm build` and verify no errors
