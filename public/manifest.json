@@ -6,7 +6,9 @@
   "permissions": [
     "tabs",
     "storage",
-    "alarms"
+    "alarms",
+    "idle",
+    "favicon"
   ],
   "background": {
     "service_worker": "background.js",

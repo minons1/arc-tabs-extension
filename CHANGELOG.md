@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Added
+
+- **Away cleanup (Auto mode)** — after you're away (no input, screen locked, or lid closed / asleep) for a set time (default 1 hour, configurable: Never / 30 min / 1–8 hours), stale tabs are closed when you come back or while you're still away. Protected, pinned and on-screen tabs are kept. Uses the `idle` permission.
+
+### Changed
+
+- **Pastel redesign** — popup moves from the dark theme to a soft light look: warm off-white background, white cards, pastel fill + deeper ink color pairs (Keep = mint, Snooze = butter, Close = blush)
+- Less text: removed legend, section subtitles and hint copy; mode meanings live in tooltips
+- Settings is its own screen with tap-to-pick chips instead of dropdowns
+- Domain rows show letter tiles (or favicon) and idle time like "3 tabs · 2d"
+- Accent colors are now soft/ink pairs; previously saved accents map to the new ones
+- Badge color softened
+- **Size setting** — Comfy / Compact / Tiny list density so more sites fit; popup height raised to 600px
+- Soft blur fade at the bottom of the popup when there's more to scroll
+- **Isometric pastel art** — new extension icon (stack of tab cards), padlock / alarm clock / trash bin action icons, potted plant and mug empty states (`public/art/`)
+- Protected list shows each site's favicon (from Chrome's icon cache, letter tile as fallback) and animates adds and removals. Uses the `favicon` permission.
+- New Chrome Web Store screenshots, promo tiles and 128px store icon in `publish-assets/`; the old store assets (`publish-assets/screenshots/`, `publish-assets/promo-tile/`, `build_assets*.py`, `public/promo-icon.png`) are removed
+
 ## [0.2.3] - 2026-06-29
 ### Added
 
