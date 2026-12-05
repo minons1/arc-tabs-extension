@@ -2,16 +2,16 @@ import { defineConfig } from "vite";
 import { resolve } from "path";
 
 export default defineConfig({
-  root: resolve(__dirname, "src/popup"),
+  root: resolve(import.meta.dirname, "src/popup"),
   base: "",
   build: {
-    outDir: resolve(__dirname, "dist"),
+    outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
     target: "chrome120",
     rollupOptions: {
       input: {
-        "index": resolve(__dirname, "src/popup/index.html"),
-        background: resolve(__dirname, "src/background/main.ts"),
+        "index": resolve(import.meta.dirname, "src/popup/index.html"),
+        background: resolve(import.meta.dirname, "src/background/main.ts"),
       },
       output: {
         entryFileNames: (chunkInfo) => {
@@ -26,5 +26,5 @@ export default defineConfig({
       },
     },
   },
-  publicDir: resolve(__dirname, "public"),
+  publicDir: resolve(import.meta.dirname, "public"),
 });

@@ -286,7 +286,7 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
 // ─── Update pending closures after removing some tabs ────────────────
 async function removeTabsFromPending(tabIds: number[]): Promise<void> {
   const result = await chrome.storage.local.get("arc_pending_closures");
-  const pending: Record<string, TabRecord[]> = result.arc_pending_closures || {};
+  const pending = (result.arc_pending_closures as Record<string, TabRecord[]> | undefined) || {}
   const tabIdSet = new Set(tabIds);
 
   for (const domain of Object.keys(pending)) {

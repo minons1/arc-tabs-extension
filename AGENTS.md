@@ -10,9 +10,9 @@ Arc Tabs is a Chromium extension (Manifest V3) that manages inactive browser tab
 
 ## Tech stack
 
-- **Language:** TypeScript (strict mode)
-- **Build:** Vite 6 — builds popup (HTML entry) and background service worker
-- **Package manager:** pnpm
+- **Language:** TypeScript 7 (strict mode)
+- **Build:** Vite 8 — builds popup (HTML entry) and background service worker
+- **Package manager:** pnpm 12 (pinned via `packageManager`). `pnpm-workspace.yaml` sets `minimumReleaseAge: 10080`, so only package versions published at least 7 days ago can be installed
 - **Runtime:** Chrome Extension APIs (no Node APIs in extension code)
 - **No test framework** currently installed
 
@@ -22,6 +22,7 @@ Arc Tabs is a Chromium extension (Manifest V3) that manages inactive browser tab
 pnpm install       # install deps
 pnpm dev           # watch mode — rebuild on file changes
 pnpm build         # production build → dist/
+pnpm typecheck     # tsc --noEmit
 pnpm clean         # rm -rf dist
 pnpm bump p        # patch bump (0.2.1 → 0.2.2)
 pnpm bump mi       # minor bump (0.2.1 → 0.3.0)
@@ -114,7 +115,7 @@ All messages go through `chrome.runtime.sendMessage`. The background handler ret
 - Always add a `CHANGELOG.md` entry with the new version before or after bumping
 
 ### Before submitting
-- Run `pnpm build` and verify no errors
+- Run `pnpm typecheck` and `pnpm build` and verify no errors
 - Load the extension in a Chromium browser and test the affected feature
 - Check that the mode toggle indicator aligns correctly with each segment
 - Verify popup opens, settings save, and badge updates after tab actions
