@@ -131,11 +131,13 @@ All messages go through `chrome.runtime.sendMessage`. The background handler ret
 2. Tag the merged commit on `main` and push the tag:
    ```bash
    git switch main && git pull
-   git tag v0.2.4 && git push origin v0.2.4
+   git tag v0.3.1 && git push origin v0.3.1
    ```
-3. `release.yml` checks the tag matches the version, builds and zips `dist/`, then waits for approval in the `chrome-web-store` environment (Actions tab → the run → Review deployments).
-4. After approval it checks the store can take the version, uploads, and submits for review. It goes live automatically once Google approves it.
-5. Finally it creates a GitHub Release with the zip and the CHANGELOG section as notes.
+3. `release.yml` checks the tag matches the version, then builds and zips `dist/`.
+4. **Approval 1** (Actions tab → the run → Review deployments): checks the store can take the version and uploads it as a draft.
+   If the version adds permissions or needs listing changes, fill them in on the Developer Dashboard now (new permission fields only appear after the upload).
+5. **Approval 2**: submits the uploaded version for review. It goes live automatically once Google approves it.
+6. Finally it creates a GitHub Release with the zip and the CHANGELOG section as notes.
 
 The store listing (screenshots, promo video, description, privacy tab) is not part of the package and is still edited in the Chrome Web Store Developer Dashboard.
 
