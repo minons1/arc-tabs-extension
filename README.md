@@ -1,87 +1,118 @@
-# Arc Tabs 🌀
+<p align="center">
+  <img src="publish-assets/promo-marquee-1400x560.png" alt="Arc Tabs: tabs that tidy themselves" width="100%" />
+</p>
 
-A Chromium extension that automatically manages inactive tabs — inspired by Arc browser's tab auto-archiving.
+<p align="center">
+  <b>Tabs that tidy themselves.</b><br />
+  Arc Tabs spots the tabs you've stopped using and helps you keep, snooze or close them in one click.
+</p>
 
-Works with Chrome, Brave, Edge, Vivaldi, and any Chromium-based browser.
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/arc-tabs/eocncikkgmebembbbjndnohgckjeinbb"><img src="https://img.shields.io/badge/Chrome_Web_Store-Download_now-6b57d6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download on the Chrome Web Store" /></a>
+</p>
 
-[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Arc_Tabs-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/arc-tabs/eocncikkgmebembbbjndnohgckjeinbb)
+<p align="center">
+  <a href="https://github.com/minons1/arc-tabs-extension/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/minons1/arc-tabs-extension/ci.yml?branch=main&label=CI" alt="CI status" /></a>
+  <a href="https://chromewebstore.google.com/detail/arc-tabs/eocncikkgmebembbbjndnohgckjeinbb"><img src="https://img.shields.io/chrome-web-store/v/eocncikkgmebembbbjndnohgckjeinbb?label=Chrome%20Web%20Store&color=6b57d6" alt="Chrome Web Store version" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/package-json/v/minons1/arc-tabs-extension?label=version&color=a8521c" alt="Version" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT-7a5600" alt="MIT license" /></a>
+</p>
 
+---
 
-## Features
+## Why Arc Tabs
 
-- **Three operating modes** — Off (disabled), Manual (review & close yourself), Auto (closes stale tabs on browser startup)
-- **Smart inactivity tracking** — Monitors tab focus and navigation; survives browser restarts with cross-session timestamp inheritance
-- **Domain protection** — Keep specific domains open forever (e.g. `github.com`, `gmail.com`)
-- **Per-domain actions** — 🛡️ Keep (protect domain), ⏸ Snooze (reset timer), ✕ Close
-- **Bulk actions** — Close All / Snooze All inactive tabs at once
-- **Configurable thresholds** — Inactivity period (30 min – 48 hours) and check interval (1 – 60 min)
-- **Accent color picker** — 6 pastel themes (Violet, Rose, Sky, Mint, Peach, Coral)
-- **Pinned tab safety** — Pinned tabs are never tracked or closed
-- **Badge indicator** — Extension icon shows count of pending closures
-- **"Continue where you left off"** compatible — Works seamlessly with session restore
+You open a tab, then another, and by Friday there are forty of them. Arc Tabs quietly keeps track of which ones you actually use. Anything you haven't touched in a while becomes **sleepy**, and you decide what happens to it. You can also let Arc Tabs clean up on its own.
+
+It works in Chrome, Brave, Edge, Vivaldi and any other Chromium browser. Everything stays on your device.
+
+## What it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="publish-assets/screenshot-tabs-1280x800.png" alt="Sleepy tabs grouped by site" /></td>
+    <td width="50%"><img src="publish-assets/screenshot-protected-1280x800.png" alt="Protected sites" /></td>
+  </tr>
+  <tr>
+    <td><b>Sleepy tabs, sorted by site.</b> See which tabs went quiet and how long ago, grouped by domain. Expand a site to jump to a tab or close just one.</td>
+    <td><b>Protect what matters.</b> Lock a site so its tabs are never flagged or closed, like your inbox, docs or calendar.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="publish-assets/screenshot-settings-1280x800.png" alt="Settings" /></td>
+    <td width="50%"><img src="publish-assets/screenshot-empty-1280x800.png" alt="All fresh" /></td>
+  </tr>
+  <tr>
+    <td><b>Make it yours.</b> Pick when a tab counts as sleepy (30 min to 48 h), how often to check, the list size (Comfy, Compact or Tiny) and an accent colour.</td>
+    <td><b>All fresh.</b> Once everything is tidy, you get a calm empty state instead of a wall of tabs.</td>
+  </tr>
+</table>
+
+### One click per site
+
+| | Action | What happens |
+|---|---|---|
+| <img src="public/art/keep.svg" width="28" /> | **Protect** | The site is added to your protected list and its tabs are never closed |
+| <img src="public/art/snooze.svg" width="28" /> | **Snooze** | Resets the timer, so the tabs stay and get another full window |
+| <img src="public/art/close.svg" width="28" /> | **Close** | Closes every sleepy tab from that site |
+
+There are also **Snooze all** and **Close all** buttons for when you just want a clean slate.
+
+### Three modes
+
+| Mode | What Arc Tabs does |
+|---|---|
+| **Off** | Nothing. No tracking and no badge. |
+| **Manual** | Flags sleepy tabs and shows a count on the icon. You decide what to close. |
+| **Auto** | Same as Manual, plus it tidies up for you: stale tabs are closed when the browser starts, and after you've been away for a while (1 hour by default, adjustable or off). |
+
+Pinned tabs, protected sites and the tab you're looking at are always left alone.
 
 ## Install
 
-**From the Chrome Web Store** (recommended):
+**Chrome Web Store (recommended):** [Download Arc Tabs](https://chromewebstore.google.com/detail/arc-tabs/eocncikkgmebembbbjndnohgckjeinbb)
 
-👉 [Install Arc Tabs](https://chromewebstore.google.com/detail/arc-tabs/eocncikkgmebembbbjndnohgckjeinbb)
+**From source:**
 
-**Manual install (from source):**
+1. `pnpm install && pnpm build`
+2. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions` and so on)
+3. Turn on **Developer mode**
+4. Click **Load unpacked** and pick the `dist/` folder
 
-1. Run `pnpm build`
-2. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions`, etc.)
-3. Enable **Developer mode**
-4. Click **Load unpacked** → select the `dist/` folder
+## Privacy
 
-## Dev
-
-```bash
-pnpm install
-pnpm dev    # watch mode — rebuild on changes
-pnpm build  # production build
-```
+Arc Tabs has no servers, analytics or accounts. Tab activity, settings and your protected list are kept in `chrome.storage.local` on your device and never leave it.
 
 ## How it works
 
-### Tab tracking
+<details>
+<summary>Under the hood</summary>
 
-The background service worker monitors tab activity (focus, navigation) and records timestamps. Every **5 minutes** (configurable), an alarm checks for tabs inactive beyond the threshold (default: 12 hours). Inactive tabs are grouped by domain and stored as "pending closures", and a red badge appears on the extension icon.
-
-### Operating modes
-
-| Mode | Behavior |
-|------|----------|
-| **Off** | Extension is disabled — no tracking, no badge |
-| **Manual** | Inactive tabs are flagged and shown in the popup for you to review and close |
-| **Auto** | Same as Manual during a session, but stale tabs are **auto-closed on browser startup** |
-
-### Popup UI
-
-Click the extension icon to open the popup:
-
-- **Tabs view** — See all inactive tabs grouped by domain with expand/collapse for individual tab titles
-- **Protected view** — Manage your protected domains (never auto-closed)
-- **Settings** — Inactivity threshold, check interval, accent color
-
-### Session persistence
-
-On browser restart, restored tabs inherit their real `lastActive` timestamp from the previous session (matched by URL), so tabs that were idle before closing are still flagged as inactive. An immediate check runs 5 seconds after startup to catch stale tabs right away.
-
-## Project structure
+- **Tracking.** The background service worker records when each tab was last focused or navigated. An alarm (every 5 minutes by default) flags tabs idle past your threshold (12 hours by default) and groups them by domain.
+- **Restarts.** Restored tabs inherit their real last-active time from the previous session (matched by URL), so a tab that was already stale stays stale. A check runs a few seconds after startup.
+- **Away cleanup.** In Auto mode, the `idle` API notices when you step away, lock the screen or close the lid. If you're gone longer than the away setting, stale tabs are closed.
 
 ```
 src/
 ├── shared.ts          # Types, constants, helpers
-├── background/
-│   └── main.ts        # Service worker: tab tracking, alarms, message handling
-└── popup/
-    ├── index.html     # Popup UI
-    ├── main.ts        # Popup logic
-    └── style.css      # Dark theme styles
+├── background/main.ts # Service worker: tracking, alarms, idle, messages
+└── popup/             # Popup UI (index.html, main.ts, style.css)
 public/
-├── manifest.json      # Chromium extension manifest v3
+├── manifest.json      # Manifest V3
+├── art/               # Illustrations and action icons
 └── icons/             # Extension icons
 ```
+
+</details>
+
+## Develop
+
+```bash
+pnpm install
+pnpm dev     # rebuild on change
+pnpm build   # production build into dist/
+```
+
+See [AGENTS.md](AGENTS.md) for architecture notes and [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 ## License
 

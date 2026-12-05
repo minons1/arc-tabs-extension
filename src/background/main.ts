@@ -7,6 +7,9 @@ import {
   STORAGE_KEY_KEEP,
   STORAGE_KEY_SETTINGS,
   ALARM_NAME,
+  STORAGE_KEY_AWAY,
+  STORAGE_KEY_LAST_TICK,
+  IDLE_DETECTION_SECONDS,
   OperatingMode,
   getDomain,
   isChromeUrl,
@@ -158,6 +161,66 @@ async function setupAlarm(): Promise<void> {
   });
 }
 
+// ─── Away detection (auto mode) ──────────────────────────────────────
+// "Away" = no keyboard/mouse input, screen locked, or the computer asleep
+// (lid closed). After being away for settings.awayMinutes, auto mode
+// closes tabs that are past the inactivity threshold.
+function awayMs(settings: ArcSettings): number {
+  const minutes = settings.awayMinutes ?? DEFAULT_SETTINGS.awayMinutes ?? 0;
+  return minutes * 60 * 1000;
+}
+
+async function getAwaySince(): Promise<number | null> {
+  const result = await chrome.storage.local.get(STORAGE_KEY_AWAY);
+  return (result[STORAGE_KEY_AWAY] as number) || null;
+}
+
+async function maybeCleanUpAfterAway(awaySince: number | null, reason: string): Promise<boolean> {
+  const settings = await getSettings();
+  const limit = awayMs(settings);
+  if (settings.mode !== "auto" || !limit || !awaySince) return false;
+  if (Date.now() - awaySince < limit) return false;
+  console.log(`[Arc Tabs] away cleanup (${reason}), away since ${new Date(awaySince).toISOString()}`);
+  await checkInactiveTabs(true);
+  return true;
+}
+
+chrome.idle.setDetectionInterval(IDLE_DETECTION_SECONDS);
+
+chrome.idle.onStateChanged.addListener(async (state) => {
+  const now = Date.now();
+  if (state === "active") {
+    const awaySince = await getAwaySince();
+    await chrome.storage.local.remove(STORAGE_KEY_AWAY);
+    await maybeCleanUpAfterAway(awaySince, "back from idle");
+    return;
+  }
+  // idle or locked: remember when the user left (keep the earliest time)
+  if (!(await getAwaySince())) {
+    const since = state === "idle" ? now - IDLE_DETECTION_SECONDS * 1000 : now;
+    await chrome.storage.local.set({ [STORAGE_KEY_AWAY]: since });
+  }
+});
+
+// Called on every alarm tick. A big gap since the last tick means the
+// computer was asleep (alarms don't fire during sleep).
+async function heartbeat(): Promise<void> {
+  const now = Date.now();
+  const result = await chrome.storage.local.get(STORAGE_KEY_LAST_TICK);
+  const lastTick = (result[STORAGE_KEY_LAST_TICK] as number) || null;
+  await chrome.storage.local.set({ [STORAGE_KEY_LAST_TICK]: now });
+
+  // Still away (idle/locked) for long enough: clean up now
+  if (await maybeCleanUpAfterAway(await getAwaySince(), "still away")) return;
+
+  // Woke up from sleep after a long gap
+  const settings = await getSettings();
+  const gap = lastTick ? now - lastTick : 0;
+  if (gap > settings.checkIntervalMinutes * 60 * 1000 * 2) {
+    await maybeCleanUpAfterAway(lastTick, "woke from sleep");
+  }
+}
+
 // ─── Lifecycle ───────────────────────────────────────────────────────
 chrome.runtime.onInstalled.addListener(async () => {
   await seedExistingTabs();
@@ -173,6 +236,8 @@ chrome.runtime.onStartup.addListener(async () => {
   }
 
   await buildStartupUrlCache();
+  await chrome.storage.local.remove(STORAGE_KEY_AWAY);
+  await chrome.storage.local.set({ [STORAGE_KEY_LAST_TICK]: Date.now() });
   startupGracePeriod = true;
   await setupAlarm();
 
@@ -186,10 +251,12 @@ chrome.runtime.onStartup.addListener(async () => {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== ALARM_NAME) return;
+  await heartbeat();
   await checkInactiveTabs();
 });
 
 // ─── Core logic: find inactive tabs ──────────────────────────────────
+// autoClose = true on browser startup and after being away (auto mode only)
 async function checkInactiveTabs(isStartup = false): Promise<void> {
   const settings = await getSettings();
   if (settings.mode === "off") {
@@ -207,6 +274,8 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
   const liveTabs = await chrome.tabs.query({});
   const liveTabIds = new Set(liveTabs.map((t) => t.id));
   const pinnedTabIds = new Set(liveTabs.filter((t) => t.pinned).map((t) => t.id));
+  // The tab showing in each window is never auto-closed
+  const visibleTabIds = new Set(liveTabs.filter((t) => t.active).map((t) => t.id));
 
   const inactiveByDomain: Record<string, TabRecord[]> = {};
   const toRemoveIds: number[] = [];
@@ -249,7 +318,8 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
   if (settings.mode === "auto" && isStartup && totalInactive > 0) {
     const tabIdsToClose = Object.values(inactiveByDomain)
       .flat()
-      .map((t) => t.tabId);
+      .map((t) => t.tabId)
+      .filter((id) => !visibleTabIds.has(id));
 
     for (const tabId of tabIdsToClose) {
       try {
@@ -266,9 +336,21 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
     }
     await saveTabRecords(updatedRecords);
 
-    // Clear badge and pending — tabs are gone
-    chrome.action.setBadgeText({ text: "" });
-    await chrome.storage.local.remove("arc_pending_closures");
+    // Anything left (visible tabs) stays flagged for review
+    const leftover: Record<string, TabRecord[]> = {};
+    for (const [domain, recs] of Object.entries(inactiveByDomain)) {
+      const keep = recs.filter((r) => visibleTabIds.has(r.tabId));
+      if (keep.length) leftover[domain] = keep;
+    }
+    const leftCount = Object.values(leftover).flat().length;
+    if (leftCount > 0) {
+      await chrome.storage.local.set({ arc_pending_closures: leftover });
+      chrome.action.setBadgeText({ text: String(leftCount) });
+      chrome.action.setBadgeBackgroundColor({ color: "#A63434" });
+    } else {
+      chrome.action.setBadgeText({ text: "" });
+      await chrome.storage.local.remove("arc_pending_closures");
+    }
     return;
   }
 
@@ -276,7 +358,7 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
   if (totalInactive > 0) {
     await chrome.storage.local.set({ arc_pending_closures: inactiveByDomain });
     chrome.action.setBadgeText({ text: String(totalInactive) });
-    chrome.action.setBadgeBackgroundColor({ color: "#EF4444" });
+    chrome.action.setBadgeBackgroundColor({ color: "#A63434" });
   } else {
     chrome.action.setBadgeText({ text: "" });
     await chrome.storage.local.remove("arc_pending_closures");
@@ -286,7 +368,7 @@ async function checkInactiveTabs(isStartup = false): Promise<void> {
 // ─── Update pending closures after removing some tabs ────────────────
 async function removeTabsFromPending(tabIds: number[]): Promise<void> {
   const result = await chrome.storage.local.get("arc_pending_closures");
-  const pending = (result.arc_pending_closures as Record<string, TabRecord[]> | undefined) || {}
+  const pending = (result.arc_pending_closures || {}) as Record<string, TabRecord[]>;
   const tabIdSet = new Set(tabIds);
 
   for (const domain of Object.keys(pending)) {
